@@ -35,6 +35,14 @@
   const hostIn = (list, host) => (list || []).some((e) => matches(e, host));
   const without = (list, host) => (list || []).filter((e) => !matches(e, host));
 
+  // frames of bot checks (Cloudflare Turnstile, hCaptcha, reCAPTCHA...) must be left completely untouched
+  const CHALLENGE_HOST = /(^|\.)(challenges\.cloudflare\.com|hcaptcha\.com|captcha-delivery\.com|arkoselabs\.com|funcaptcha\.com|geetest\.com)$/i;
+  const isChallengeFrame = (host, path) => CHALLENGE_HOST.test(host) || (/(^|\.)google\.com$/i.test(host) && String(path || "").startsWith("/recaptcha"));
+  // the full-page Cloudflare check ("Just a moment...") runs on the site's own host
+  const isChallengePage = (doc) =>
+    /^(just a moment|attention required|checking your browser|one more step)/i.test(doc.title || "") ||
+    !!(doc.getElementById("challenge-form") || doc.getElementById("challenge-running") || doc.getElementById("cf-challenge-running"));
+
   // "off" | "deepen" | "auto" for one host
   function siteMode(cfg, host) {
     if (hostIn(cfg.disabledSites, host)) return "off";
@@ -125,6 +133,6 @@
     return `url("data:image/svg+xml,${encodeURIComponent(svg)}#c")`;
   }
 
-  g.OLED = { DEFAULTS, PER_SITE, toPct, toRaw, hexGray, hostIn, without, siteMode, inSchedule, effective, fixFor, isDarkGray, isDarkOnBlack, crushFilter, isLightBg, isLightNeutral, tintOf, isDarkText, flipBucket, flipValue };
+  g.OLED = { isChallengeFrame, isChallengePage, DEFAULTS, PER_SITE, toPct, toRaw, hexGray, hostIn, without, siteMode, inSchedule, effective, fixFor, isDarkGray, isDarkOnBlack, crushFilter, isLightBg, isLightNeutral, tintOf, isDarkText, flipBucket, flipValue };
   g.toPct = toPct; g.toRaw = toRaw; g.hexGray = hexGray;
 })(globalThis);

@@ -36,7 +36,21 @@
   const styles = new Map(); // root (document or shadowRoot) -> <style>
   const orig = new WeakMap(); // element -> its original opaque background colour, or false if it had none
 
-  const shouldRun = () => raw.enabled && OLED.siteMode(raw, location.hostname) !== "off" && OLED.inSchedule(raw);
+  const inChallengeFrame = OLED.isChallengeFrame(location.hostname, location.pathname);
+  let onChallengePage = false; // the site's own "Just a moment..." page
+  const shouldRun = () => !inChallengeFrame && !onChallengePage && raw.enabled && OLED.siteMode(raw, location.hostname) !== "off" && OLED.inSchedule(raw);
+  // bot checks must see an untouched page: look for the interstitial as the document loads, and switch off if it shows up
+  function watchChallenge() {
+    if (inChallengeFrame || window !== window.top) return;
+    const check = () => {
+      const now = OLED.isChallengePage(document);
+      if (now !== onChallengePage) { onChallengePage = now; apply(); }
+    };
+    document.addEventListener("DOMContentLoaded", check, { once: true });
+    window.addEventListener("load", check, { once: true });
+    const t = setInterval(check, 700);
+    setTimeout(() => clearInterval(t), 20000);
+  }
 
   // time spent by this script on this page (shown in the popup)
   const perf = { ms: 0, checked: 0 };
@@ -594,6 +608,7 @@
     raw = { ...DEFAULTS, ...stored };
     recompute();
     apply();
+    watchChallenge();
   });
 
   chrome.runtime.onMessage.addListener((msg, _sender, reply) => {

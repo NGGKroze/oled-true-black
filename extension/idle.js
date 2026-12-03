@@ -10,7 +10,7 @@
   const CURSOR_ATTR = "data-oled-nocursor";
 
   let cfg = { ...DEFAULTS };
-  const on = () => cfg.enabled && OLED.siteMode(cfg, location.hostname) !== "off" && OLED.inSchedule(cfg);
+  const on = () => !OLED.isChallengeFrame(location.hostname, location.pathname) && cfg.enabled && OLED.siteMode(cfg, location.hostname) !== "off" && OLED.inSchedule(cfg);
 
   // ---------- video detection (also inside open shadow roots) ----------
   function videoPlaying(root = document, depth = 0) {
