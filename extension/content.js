@@ -382,7 +382,8 @@
       if (b & F_LB) el.setAttribute(LBATTR, "");
       if (b & F_TINT) el.setAttribute(TNATTR, String((b >> TINT_SHIFT) & 63));
       if (b & (F_PB | F_PA)) el.setAttribute(PATTR, (b & F_PB ? "b " : "") + (b & F_PA ? "a" : ""));
-      if (el.shadowRoot) shadows.push(el.shadowRoot);
+      const sr = shadowOf(el);
+      if (sr) shadows.push(sr);
     });
     // apply the new marks while transitions are still off, then restore the site's transitions
     if (reread.length) {
@@ -475,9 +476,19 @@
     schedule();
   }
 
+  // open or closed shadow root of an element (extension API; closed roots are invisible to page-level .shadowRoot)
+  function shadowOf(el) {
+    try {
+      if (chrome.dom && chrome.dom.openOrClosedShadowRoot) return chrome.dom.openOrClosedShadowRoot(el);
+      if (el.openOrClosedShadowRoot) return el.openOrClosedShadowRoot();
+    } catch (e) {}
+    return el.shadowRoot;
+  }
+
   function onShadowAttached(e) {
     const host = e.composedPath()[0];
-    if (host && host.shadowRoot) hookRoot(host.shadowRoot);
+    const root = host && shadowOf(host);
+    if (root) hookRoot(root);
   }
 
   function rescanDocumentSoon(delay) {
